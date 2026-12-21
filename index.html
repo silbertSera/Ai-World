@@ -2,226 +2,343 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI World</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI World</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: Arial, sans-serif;
-        }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
 
-        body {
-            min-height: 100vh;
-            background: #0d1117;
-            color: white;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
 
-        .container {
-            width: 100%;
-            max-width: 500px;
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 18px;
-            padding: 30px;
-            text-align: center;
-        }
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0d1117;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
 
-        h1 {
-            font-size: 32px;
-            margin-bottom: 10px;
-        }
+.container {
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 18px;
+    text-align: center;
+}
 
-        .subtitle {
-            color: #8b949e;
-            margin-bottom: 25px;
-        }
+h1 { margin-bottom: 8px; }
 
-        .avatar {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            object-fit: cover;
-            background: #30363d;
-            border: 3px solid #7c5cff;
-            margin-bottom: 20px;
-        }
+.subtitle {
+    color: #8b949e;
+    margin-bottom: 25px;
+}
 
-        .upload {
-            display: block;
-            margin: 15px auto;
-            padding: 12px 20px;
-            background: #7c5cff;
-            color: white;
-            border-radius: 10px;
-            cursor: pointer;
-            border: none;
-            font-size: 15px;
-        }
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0;
+    border: 1px solid #30363d;
+    background: #0d1117;
+    color: white;
+    border-radius: 9px;
+}
 
-        button:hover {
-            opacity: 0.85;
-        }
+button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 9px;
+    background: #7957ff;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
 
-        #avatarInput {
-            display: none;
-        }
+button:hover { opacity: .85; }
 
-        .status {
-            margin-top: 20px;
-            padding: 12px;
-            border-radius: 10px;
-            background: #21262d;
-            color: #8b949e;
-            font-size: 13px;
-        }
+.secondary {
+    background: #30363d;
+}
 
-        .test-button {
-            margin-top: 12px;
-            padding: 12px 20px;
-            border: 1px solid #30363d;
-            border-radius: 10px;
-            background: #21262d;
-            color: white;
-            cursor: pointer;
-        }
-    </style>
+.hidden { display: none; }
+
+#message {
+    margin-top: 18px;
+    color: #a78bfa;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.avatar {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #7957ff;
+    margin: 15px auto;
+    display: block;
+}
+
+#avatarInput {
+    display: none;
+}
+
+.uploadLabel {
+    display: block;
+    background: #30363d;
+    padding: 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    margin-top: 12px;
+}
+</style>
 </head>
 
 <body>
 
-    <main class="container">
+<div class="container">
 
-        <h1>🌍 AI World</h1>
-        <p class="subtitle">Welcome to your AI universe.</p>
+    <h1>🌍 AI World</h1>
+    <p class="subtitle">Your AI universe starts here.</p>
 
-        <img
-            id="avatarPreview"
-            class="avatar"
-            src="https://placehold.co/120x120/30363d/ffffff?text=Avatar"
-            alt="Avatar preview"
-        >
+    <!-- AUTH SECTION -->
+    <div id="authSection">
 
-        <h3>Your Avatar</h3>
+        <input id="email" type="email"
+        placeholder="Email address" autocomplete="email">
 
-        <input
-            type="file"
-            id="avatarInput"
-            accept="image/png,image/jpeg,image/webp"
-        >
+        <input id="password" type="password"
+        placeholder="Password" autocomplete="current-password">
 
-        <label for="avatarInput" class="upload">
+        <button id="signupButton">Create Account</button>
+
+        <button id="loginButton" class="secondary">
+            Login
+        </button>
+
+    </div>
+
+    <!-- PROFILE SECTION -->
+    <div id="profileSection" class="hidden">
+
+        <h2>Welcome!</h2>
+
+        <p id="userEmail"></p>
+
+        <img id="avatarPreview"
+        class="avatar"
+        src="https://placehold.co/110x110/30363d/ffffff?text=Avatar"
+        alt="Avatar">
+
+        <input type="file" id="avatarInput"
+        accept="image/png,image/jpeg,image/webp">
+
+        <label for="avatarInput" class="uploadLabel">
             Choose Avatar
         </label>
 
-        <button class="upload" id="uploadButton">
-            Upload Avatar
+        <button id="uploadButton">Upload Avatar</button>
+
+        <button id="logoutButton" class="secondary">
+            Logout
         </button>
 
-        <button class="test-button" id="testButton">
-            Test Supabase Connection
-        </button>
+    </div>
 
-        <div class="status" id="status">
-            Checking connection...
-        </div>
+    <p id="message">Loading AI World...</p>
 
-    </main>
+</div>
 
-    <!-- Supabase library -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const authSection = document.getElementById("authSection");
+const profileSection = document.getElementById("profileSection");
+const message = document.getElementById("message");
 
-    <!-- Your Supabase connection -->
-    <script src="supabase.js"></script>
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
 
-    <script>
-        const avatarInput = document.getElementById("avatarInput");
-        const avatarPreview = document.getElementById("avatarPreview");
-        const uploadButton = document.getElementById("uploadButton");
-        const testButton = document.getElementById("testButton");
-        const status = document.getElementById("status");
+const avatarInput = document.getElementById("avatarInput");
+const avatarPreview = document.getElementById("avatarPreview");
 
-        let selectedFile = null;
+let selectedAvatar = null;
+let currentUser = null;
+let avatarObjectUrl = null;
 
-        // Preview selected avatar
-        avatarInput.addEventListener("change", function() {
-            const file = this.files[0];
+const db = window.AIWorld.supabase;
 
-            if (!file) return;
+// SIGN UP
+document.getElementById("signupButton").onclick = async () => {
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
-            if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-                status.textContent = "Please select PNG, JPG, or WEBP.";
-                return;
-            }
+    if (!email || password.length < 6) {
+        message.textContent =
+            "Enter an email and password with at least 6 characters.";
+        return;
+    }
 
-            if (file.size > 5 * 1024 * 1024) {
-                status.textContent = "Image must be under 5 MB.";
-                return;
-            }
+    message.textContent = "Creating account...";
 
-            selectedFile = file;
-            avatarPreview.src = URL.createObjectURL(file);
-            status.textContent = "Avatar selected!";
-        });
+    const { data, error } = await db.auth.signUp({
+        email,
+        password
+    });
 
-        // Test Supabase
-        testButton.addEventListener("click", async function() {
-            status.textContent = "Testing connection...";
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
 
-            const result = await window.AIWorld.testSupabaseConnection();
+    if (!data.session) {
+        message.textContent =
+            "Account created! Check your email to confirm your account.";
+    } else {
+        message.textContent = "Account created!";
+    }
+};
 
-            status.textContent = result
-                ? "Connected to Supabase!"
-                : "Connection failed. Check your configuration.";
-        });
+// LOGIN
+document.getElementById("loginButton").onclick = async () => {
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
-        // Upload avatar
-        uploadButton.addEventListener("click", async function() {
-            if (!selectedFile) {
-                status.textContent = "Choose an avatar first.";
-                return;
-            }
+    message.textContent = "Logging in...";
 
-            status.textContent = "Uploading...";
+    const { error } = await db.auth.signInWithPassword({
+        email,
+        password
+    });
 
-            try {
-                const { data: { user }, error } =
-                    await window.AIWorld.supabase.auth.getUser();
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
 
-                if (error || !user) {
-                    status.textContent = "Please log in before uploading.";
-                    return;
-                }
+    message.textContent = "Login successful!";
+};
 
-                const url = await window.AIWorld.uploadAvatar(
-                    selectedFile,
-                    user.id
-                );
+// LOGOUT
+document.getElementById("logoutButton").onclick = async () => {
+    message.textContent = "Logging out...";
 
-                avatarPreview.src = url;
+    const { error } = await db.auth.signOut();
 
-                status.textContent = "Avatar uploaded successfully!";
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
 
-            } catch (error) {
-                console.error(error);
-                status.textContent = "Upload failed: " + error.message;
-            }
-        });
+    message.textContent = "Logged out!";
+};
 
-        // Initial status
-        if (window.AIWorld) {
-            status.textContent = "Supabase script loaded. Click Test Connection.";
-        } else {
-            status.textContent = "Supabase script not loaded!";
-        }
-    </script>
+// AVATAR PREVIEW
+avatarInput.addEventListener("change", () => {
+    const file = avatarInput.files[0];
+
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        message.textContent = "Use PNG, JPG, or WEBP.";
+        avatarInput.value = "";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        message.textContent = "Maximum image size is 5 MB.";
+        avatarInput.value = "";
+        return;
+    }
+
+    selectedAvatar = file;
+
+    if (avatarObjectUrl) {
+        URL.revokeObjectURL(avatarObjectUrl);
+    }
+
+    avatarObjectUrl = URL.createObjectURL(file);
+    avatarPreview.src = avatarObjectUrl;
+
+    message.textContent = "Avatar selected!";
+});
+
+// UPLOAD AVATAR
+document.getElementById("uploadButton").onclick = async () => {
+    if (!currentUser || !selectedAvatar) {
+        message.textContent = "Choose an avatar first.";
+        return;
+    }
+
+    message.textContent = "Uploading avatar...";
+
+    try {
+        const url = await window.AIWorld.uploadAvatar(
+            selectedAvatar,
+            currentUser.id
+        );
+
+        avatarPreview.src = url + "?t=" + Date.now();
+        selectedAvatar = null;
+        avatarInput.value = "";
+
+        message.textContent = "Avatar uploaded successfully!";
+    } catch (error) {
+        message.textContent = error.message;
+    }
+};
+
+// UPDATE PROFILE DISPLAY
+async function updateInterface(user) {
+    currentUser = user;
+
+    if (!user) {
+        authSection.classList.remove("hidden");
+        profileSection.classList.add("hidden");
+        return;
+    }
+
+    authSection.classList.add("hidden");
+    profileSection.classList.remove("hidden");
+
+    document.getElementById("userEmail").textContent = user.email;
+
+    const { data } = db.storage
+        .from("avatars")
+        .getPublicUrl(`${user.id}/avatar.png`);
+
+    // Default path for PNG uploads.
+    avatarPreview.src = data.publicUrl;
+
+    message.textContent = "Welcome to AI World!";
+}
+
+// AUTH STATE
+db.auth.onAuthStateChange((event, session) => {
+    updateInterface(session?.user || null);
+});
+
+// INITIAL SESSION
+(async () => {
+    const { data, error } = await db.auth.getSession();
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    updateInterface(data.session?.user || null);
+})();
+</script>
 
 </body>
 </html>
