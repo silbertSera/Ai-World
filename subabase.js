@@ -1,172 +1,117 @@
+/* AI WORLD - SUPABASE SYSTEM */
+(function () {
+    const SUPABASE_URL = "https://tpwarucyewlgzonfpcbh.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_HLuyaFpQ8ZoiOuTAedRe8Q_REW99vfS";
+    const AVATAR_BUCKET = "avatars";
 
-/* =========================================
-   AI WORLD - SUPABASE SYSTEM
-   Fixed Version
-========================================= */
-
-// =========================================
-// 1. CONFIGURATION
-// =========================================
-
-const SUPABASE_URL =
-    "https://tpwarucyewlgzonfpcbh.supabase.co";
-
-const SUPABASE_KEY =
-    "sb_publishable_HLuyaFpQ8ZoiOuTAedRe8Q_REW99vfS";
-
-const AVATAR_BUCKET = "avatars";
-
-// =========================================
-// 2. CHECK SUPABASE LIBRARY
-// =========================================
-
-if (!window.supabase) {
-    console.error("Supabase CDN failed to load.");
-
-    throw new Error(
-        "Supabase library missing. Check your internet connection and CDN script."
-    );
-}
-
-if (typeof window.supabase.createClient !== "function") {
-    throw new Error("Supabase createClient function is unavailable.");
-}
-
-// =========================================
-// 3. CREATE CLIENT
-// =========================================
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-// =========================================
-// 4. AUTHENTICATION
-// =========================================
-
-async function signup(email, password) {
-    return await supabaseClient.auth.signUp({
-        email: email.trim(),
-        password: password
-    });
-}
-
-async function login(email, password) {
-    return await supabaseClient.auth.signInWithPassword({
-        email: email.trim(),
-        password: password
-    });
-}
-
-async function logout() {
-    return await supabaseClient.auth.signOut();
-}
-
-async function getCurrentUser() {
-    return await supabaseClient.auth.getUser();
-}
-
-// =========================================
-// 5. AVATAR UPLOAD
-// =========================================
-
-async function uploadAvatar(file, userId) {
-
-    if (!file || !userId) {
-        throw new Error("Missing avatar file or user ID.");
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+        console.error("Supabase CDN failed to load.");
+        return;
     }
 
-    const allowedTypes = [
-        "image/png",
-        "image/jpeg",
-        "image/webp"
-    ];
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    if (!allowedTypes.includes(file.type)) {
-        throw new Error("Only PNG, JPG and WEBP are supported.");
+    // Where Google and confirmation emails send the user back
+    function pageUrl() {
+        return window.location.origin + window.location.pathname;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-        throw new Error("Maximum image size is 5 MB.");
-    }
-
-    const extension = {
-        "image/png": "png",
-        "image/jpeg": "jpg",
-        "image/webp": "webp"
-    }[file.type];
-
-    const filePath = `${userId}/avatar.${extension}`;
-
-    const { data, error } = await supabaseClient.storage
-        .from(AVATAR_BUCKET)
-        .upload(filePath, file, {
-            upsert: true,
-            contentType: file.type
+    // ---------- Authentication ----------
+    function signUp(email, password) {
+        return client.auth.signUp({
+            email: email.trim(),
+            password,
+            options: { emailRedirectTo: pageUrl() }
         });
-
-    if (error) {
-        throw error;
     }
 
-    return {
-        path: data.path,
-        url: getAvatarUrl(data.path)
+    function login(email, password) {
+        return client.auth.signInWithPassword({ email: email.trim(), password });
+    }
+
+    function loginWithGoogle() {
+        return client.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo: pageUrl() }
+        });
+    }
+
+    function logout() {
+        return client.auth.signOut();
+    }
+
+    function getCurrentUser() {
+        return client.auth.getUser();
+    }
+
+    // ---------- Avatar ----------
+    function getAvatarUrl(path) {
+        return client.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+
+    // Always returns { path, url, error }
+    async function uploadAvatar(file) {
+        try {
+            if (!file) throw new Error("Choose an image first.");
+
+            const extensions = {
+                "image/png": "png",
+                "image/jpeg": "jpg",
+                "image/webp": "webp"
+            };
+            const extension = extensions[file.type];
+
+            if (!extension) throw new Error("Only PNG, JPG and WEBP are supported.");
+            if (file.size > 5 * 1024 * 1024) throw new Error("Maximum image size is 5 MB.");
+
+            const { data: userData } = await client.auth.getUser();
+            if (!userData.user) throw new Error("Please log in first.");
+
+            const filePath = `${userData.user.id}/avatar.${extension}`;
+
+            const { data, error } = await client.storage
+                .from(AVATAR_BUCKET)
+                .upload(filePath, file, { upsert: true, contentType: file.type });
+
+            if (error) throw error;
+
+            // ?t= stops the browser from showing the old cached picture
+            const url = `${getAvatarUrl(data.path)}?t=${Date.now()}`;
+
+            // Remember the picture so it still shows after the next login
+            const saved = await client.auth.updateUser({ data: { custom_avatar: url } });
+            if (saved.error) throw saved.error;
+
+            return { path: data.path, url, error: null };
+        } catch (error) {
+            return { path: null, url: null, error };
+        }
+    }
+
+    // ---------- Connection test ----------
+    async function testConnection() {
+        try {
+            const response = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+                headers: { apikey: SUPABASE_KEY }
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return { error: null };
+        } catch (error) {
+            return { error };
+        }
+    }
+
+    window.AIWorld = {
+        supabase: client,
+        signUp,
+        login,
+        loginWithGoogle,
+        logout,
+        getCurrentUser,
+        uploadAvatar,
+        getAvatarUrl,
+        testConnection
     };
-}
 
-// =========================================
-// 6. GET AVATAR URL
-// =========================================
-
-function getAvatarUrl(filePath) {
-
-    const { data } = supabaseClient.storage
-        .from(AVATAR_BUCKET)
-        .getPublicUrl(filePath);
-
-    return data.publicUrl;
-}
-
-// =========================================
-// 7. CONNECTION TEST
-// =========================================
-
-async function testConnection() {
-
-    const { data, error } = await supabaseClient.storage
-        .listBuckets();
-
-    if (error) {
-        throw error;
-    }
-
-    return data;
-}
-
-// =========================================
-// 8. GLOBAL OBJECT
-// =========================================
-
-window.AIWorld = {
-    supabase: supabaseClient,
-
-    signup,
-    login,
-    logout,
-    getCurrentUser,
-
-    uploadAvatar,
-    getAvatarUrl,
-
-    testConnection
-};
-
-// =========================================
-// 9. SUCCESS
-// =========================================
-
-console.log("AI WORLD SUPABASE LOADED!");
-console.log("Supabase URL:", SUPABASE_URL);
-console.log("AIWorld object:", window.AIWorld);
+    console.log("AI WORLD SUPABASE LOADED!");
+})();
