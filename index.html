@@ -1,183 +1,102 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI World</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 360px; margin: 0 auto; padding: 20px; }
+    input, button { box-sizing: border-box; width: 100%; padding: 12px; margin: 6px 0; font-size: 16px; }
+    img { border-radius: 50%; object-fit: cover; }
+    [hidden] { display: none; }
+  </style>
 </head>
 <body>
-
   <h1>AI World</h1>
+  <p id="status">Loading...</p>
 
-  <!-- Script loading diagnostic -->
-  <p id="debug">Checking scripts...</p>
+  <section id="loggedOut">
+    <input type="email" id="email" placeholder="Email" autocomplete="email">
+    <input type="password" id="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <button id="loginBtn">Login</button>
+    <button id="signupBtn">Sign Up</button>
+    <button id="googleBtn">Continue with Google</button>
+  </section>
 
-  <!-- Supabase library -->
+  <section id="loggedIn" hidden>
+    <img id="avatarPreview" width="120" height="120" alt="Avatar" hidden>
+    <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp">
+    <button id="uploadBtn">Upload Avatar</button>
+    <button id="logoutBtn">Logout</button>
+  </section>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <script>
-    const debug = document.getElementById("debug");
-
-    debug.textContent =
-      "CDN status: " + typeof window.supabase;
-  </script>
-
-  <!-- Your Supabase configuration -->
   <script src="./supabase.js"></script>
-
   <script>
-    debug.textContent +=
-      " | AIWorld status: " + typeof window.AIWorld;
+    const $ = (id) => document.getElementById(id);
+    const show = (message) => { $("status").textContent = message; };
 
-    if (typeof window.AIWorld === "undefined") {
-      debug.textContent += " | ERROR: supabase.js did not load correctly.";
+    function render(user) {
+      $("loggedOut").hidden = !!user;
+      $("loggedIn").hidden = !user;
+
+      const meta = user ? user.user_metadata : {};
+      const picture = meta.custom_avatar || meta.avatar_url;
+      $("avatarPreview").hidden = !picture;
+      if (picture) $("avatarPreview").src = picture;
+
+      show(user ? "Logged in as " + user.email : "Please log in.");
+    }
+
+    async function run(action) {
+      show("Please wait...");
+      try {
+        const result = await action();
+        if (result && result.error) show(result.error.message);
+        return result;
+      } catch (error) {
+        show(error.message);
+      }
+    }
+
+    function inputs() {
+      return [$("email").value.trim(), $("password").value];
+    }
+
+    if (!window.AIWorld) {
+      show("supabase.js did not load. Check the file name and folder.");
     } else {
-      debug.textContent += " | AI World loaded successfully!";
-    }
-  </script>
+      // Error sent back by Google or an email link
+      const params = new URLSearchParams(location.hash.slice(1) || location.search);
+      const returnError = params.get("error_description");
 
-  <hr>
+      AIWorld.supabase.auth.onAuthStateChange((event, session) => {
+        render(session ? session.user : null);
+        if (returnError && !session) show(returnError);
+      });
 
-  <h2>Account</h2>
+      $("loginBtn").onclick = () => run(() => AIWorld.login(...inputs()));
 
-  <input
-    type="email"
-    id="email"
-    placeholder="Email"
-  >
+      $("signupBtn").onclick = async () => {
+        const result = await run(() => AIWorld.signUp(...inputs()));
+        if (result && !result.error && !result.data.session) {
+          show("Check your email to confirm your account.");
+        }
+      };
 
-  <br><br>
+      $("googleBtn").onclick = () => run(() => AIWorld.loginWithGoogle());
 
-  <input
-    type="password"
-    id="password"
-    placeholder="Password"
-  >
+      $("logoutBtn").onclick = () => run(() => AIWorld.logout());
 
-  <br><br>
-
-  <button id="signupBtn">Sign Up</button>
-  <button id="loginBtn">Login</button>
-  <button id="logoutBtn">Logout</button>
-
-  <hr>
-
-  <h2>Avatar</h2>
-
-  <input
-    type="file"
-    id="avatarInput"
-    accept="image/*"
-  >
-
-  <br><br>
-
-  <button id="uploadBtn">Upload Avatar</button>
-
-  <br><br>
-
-  <img
-    id="avatarPreview"
-    width="120"
-    alt="Avatar preview"
-  >
-
-  <hr>
-
-  <button id="testBtn">Test Connection</button>
-
-  <p id="status">Waiting...</p>
-
-  <script>
-    const status = document.getElementById("status");
-
-    function showStatus(message) {
-      status.textContent = message;
-    }
-
-    function getInputs() {
-      return {
-        email: document.getElementById("email").value.trim(),
-        password: document.getElementById("password").value
+      $("uploadBtn").onclick = async () => {
+        const result = await run(() => AIWorld.uploadAvatar($("avatarInput").files[0]));
+        if (result && !result.error) {
+          $("avatarPreview").src = result.url;
+          $("avatarPreview").hidden = false;
+          show("Avatar uploaded!");
+        }
       };
     }
-
-    document.getElementById("signupBtn").onclick = async function () {
-      if (!window.AIWorld) {
-        showStatus("Supabase script did not load.");
-        return;
-      }
-
-      const { email, password } = getInputs();
-
-      const result = await AIWorld.signUp(email, password);
-
-      showStatus(result.error ? result.error.message : "Signup successful. Check your email if confirmation is enabled.");
-    };
-
-    document.getElementById("loginBtn").onclick = async function () {
-      if (!window.AIWorld) {
-        showStatus("Supabase script did not load.");
-        return;
-      }
-
-      const { email, password } = getInputs();
-
-      const result = await AIWorld.login(email, password);
-
-      showStatus(result.error ? result.error.message : "Login successful!");
-    };
-
-    document.getElementById("logoutBtn").onclick = async function () {
-      if (!window.AIWorld) {
-        showStatus("Supabase script did not load.");
-        return;
-      }
-
-      const result = await AIWorld.logout();
-
-      showStatus(result.error ? result.error.message : "Logged out.");
-    };
-
-    document.getElementById("uploadBtn").onclick = async function () {
-      if (!window.AIWorld) {
-        showStatus("Supabase script did not load.");
-        return;
-      }
-
-      const file = document.getElementById("avatarInput").files[0];
-
-      if (!file) {
-        showStatus("Choose an image first.");
-        return;
-      }
-
-      const result = await AIWorld.uploadAvatar(file);
-
-      if (result.error) {
-        showStatus(result.error.message);
-      } else {
-        document.getElementById("avatarPreview").src = result.url;
-        showStatus("Avatar uploaded!");
-      }
-    };
-
-    document.getElementById("testBtn").onclick = async function () {
-      if (!window.AIWorld) {
-        showStatus("Supabase script did not load.");
-        return;
-      }
-
-      const result = await AIWorld.testConnection();
-
-      showStatus(
-        result.error
-          ? "Connection error: " + result.error.message
-          : "Supabase connection successful!"
-      );
-    };
   </script>
-
 </body>
 </html>
